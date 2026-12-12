@@ -19,7 +19,7 @@ function ccfail --description 'fzf CircleCI jobs for a branch: job -> step -> lo
     end
 
     # 1. Pick a run for the branch.
-    set -l run (circleci run list $branch_args --limit 20 --json 2>/dev/null \
+    set -l run (circleci run list $branch_args --limit 20 --json \
         | jq -r '.[] | "\(.id)\t\(.current_outcome // .outcome // .phase)\t\(.commit.subject)"' \
         | fzf --with-nth=2.. --delimiter='\t' \
               --header='Select a run (esc to cancel)' \
@@ -29,9 +29,9 @@ function ccfail --description 'fzf CircleCI jobs for a branch: job -> step -> lo
     # 2. Gather every job across the run's workflows.
     #    Line format: <job-uuid>\t<outcome>\t<workflow> / <job-name>
     set -l jobs
-    for wf in (circleci workflow list "$run" --json 2>/dev/null | jq -r '.[].id')
-        set -l wfname (circleci workflow get "$wf" --json 2>/dev/null | jq -r '.name')
-        set -l lines (circleci workflow get "$wf" --json 2>/dev/null \
+    for wf in (circleci workflow list "$run" --json | jq -r '.[].id')
+        set -l wfname (circleci workflow get "$wf" --json | jq -r '.name')
+        set -l lines (circleci workflow get "$wf" --json \
             | jq -r --arg wf "$wfname" \
                 '.jobs[] | select(.type != "approval")
                  | "\(.id)\t\(.current_outcome // .outcome // .phase)\t\($wf) / \(.name)"')
@@ -48,7 +48,7 @@ function ccfail --description 'fzf CircleCI jobs for a branch: job -> step -> lo
     test -n "$job"; or begin; echo "ccfail: no job selected" >&2; return 1; end
 
     # 4. Pick a step (failed steps pre-filtered into the query).
-    set -l step (circleci job output list "$job" --json 2>/dev/null \
+    set -l step (circleci job output list "$job" --json \
         | jq -r '.steps[] | "\(.num)\t\(.outcome)\texit=\(.exit_code // "-")\t\(.name)"' \
         | fzf --with-nth=2.. --delimiter='\t' \
               --query='failed ' \
